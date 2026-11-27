@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SportMatch</title>
+
+<!-- Configuración PWA -->
+<meta name="theme-color" content="#1769ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SportMatch">
+<link rel="apple-touch-icon" href="https://em-content.zobj.net/source/apple/391/stadium_1f349.png">
+
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--primary:#1769ff;--primary-dark:#0d47c9;--bg:#f5f7fb;--card:#fff;--text:#182230;--muted:#6b7280;--border:#e5e7eb;--shadow:0 8px 24px rgba(15,23,42,.07)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit}button{cursor:pointer;border:0}.hidden{display:none!important}
+.app{max-width:1180px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:25px;color:var(--primary)}
+.user-menu{display:flex;align-items:center;gap:8px}.user-chip{background:#fff;border:1px solid var(--border);padding:9px 13px;border-radius:999px;font-weight:700}
+.logout{background:#fee2e2;color:#b91c1c;padding:9px 12px;border-radius:999px;font-weight:700}
+nav{display:flex;gap:8px;overflow:auto;padding-bottom:5px;margin-bottom:20px}.nav-btn{background:#fff;color:#4b5563;border:1px solid var(--border);padding:10px 15px;border-radius:10px;white-space:nowrap}.nav-btn.active,.nav-btn:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+.page{display:none}.page.active{display:block}.hero{background:linear-gradient(135deg,#1769ff,#4f8cff);color:#fff;border-radius:18px;padding:25px;margin-bottom:20px;box-shadow:var(--shadow)}.hero h1{margin:0 0 7px;font-size:29px}.hero p{margin:0;opacity:.9}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}.stat,.card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}.stat{padding:18px}.stat .num{font-size:25px;font-weight:800;margin-top:7px}.stat .label{font-size:13px;color:var(--muted)}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 12px}.section-title h2{font-size:20px;margin:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.card{padding:18px}.match-card{position:relative}.match-top{display:flex;justify-content:space-between;gap:12px}.sport{font-size:28px}.badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:#eef4ff;color:var(--primary);font-size:12px;font-weight:800}
+.match-card h3{margin:9px 0 7px}.meta{display:grid;gap:7px;color:#4b5563;font-size:14px;margin:12px 0}.progress{height:8px;background:#edf0f5;border-radius:99px;overflow:hidden}.progress>div{height:100%;background:var(--primary)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.primary{background:var(--primary);color:#fff;padding:10px 14px;border-radius:10px;font-weight:700}.primary:hover{background:var(--primary-dark)}.secondary{background:#eef2f7;color:#334155;padding:10px 14px;border-radius:10px;font-weight:700}.danger{background:#fee2e2;color:#b91c1c;padding:10px 14px;border-radius:10px;font-weight:700}
+.filters{display:flex;gap:8px;flex-wrap:wrap}.filter{background:#fff;border:1px solid var(--border);padding:9px 13px;border-radius:10px;cursor:pointer}.filter.active{background:#111827;color:#fff}
+form{display:grid;gap:13px}label{font-size:13px;font-weight:700;color:#374151}input,select{width:100%;padding:11px 12px;border:1px solid #d7dce5;border-radius:10px;background:#fff;outline:none}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.players{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.player{padding:7px 10px;border-radius:99px;background:#f1f5f9;font-size:13px}.player.me{background:#e8f0ff;color:#1454d8;font-weight:700}.empty{text-align:center;color:var(--muted);padding:28px}
+.profile{display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start}.avatar{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;background:#e7efff;color:var(--primary);font-size:44px;font-weight:800;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:15px}.kpi{background:#f8fafc;padding:12px;border-radius:12px}.kpi b{font-size:19px;display:block}.kpi small{color:var(--muted)}
+.toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:12px 15px;border-radius:11px;display:none;z-index:300;box-shadow:var(--shadow)}.toast.show{display:block}.small{font-size:12px;color:var(--muted)}
+.auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#eef4ff,#f7f9fc)}
+.auth-box{width:min(430px,100%);background:#fff;border:1px solid var(--border);border-radius:22px;padding:28px;box-shadow:0 18px 50px rgba(15,23,42,.12)}
+.auth-logo{text-align:center;color:var(--primary);font-size:30px;font-weight:900;margin-bottom:8px}.auth-sub{text-align:center;color:var(--muted);margin:0 0 23px}
+.social-buttons{display:grid;gap:10px;margin-bottom:20px}
+.btn-social{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:10px;border:1px solid var(--border);background:#fff;font-weight:700;transition:0.2s}.btn-social:hover{background:#f8fafc}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--border)}
+
+/* --- ESTILOS DE LA PIZARRA TÁCTICA Y MODAL --- */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.65);display:flex;align-items:center;justify-content:center;z-index:200;padding:15px;backdrop-filter:blur(3px)}
+.modal-content{background:#fff;border-radius:20px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:22px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25)}
+.pitch-container{position:relative;width:100%;aspect-ratio:2/3;background:#2e7d32;border-radius:12px;border:3px solid #fff;box-shadow:0 10px 20px rgba(0,0,0,0.2);overflow:hidden;margin:15px 0}
+/* Dibujo de cancha de fútbol por defecto */
+.pitch-lines{position:absolute;inset:0;border:2px solid rgba(255,255,255,0.7);margin:10px;pointer-events:none}
+.pitch-center-circle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:70px;height:70px;border:2px solid rgba(255,255,255,0.7);border-radius:50%}
+.pitch-center-line{position:absolute;top:50%;left:10px;right:10px;height:2px;background:rgba(255,255,255,0.7)}
+.pitch-box-top{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:120px;height:50px;border:2px solid rgba(255,255,255,0.7);border-top:0}
+.pitch-box-bottom{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:120px;height:50px;border:2px solid rgba(255,255,255,0.7);border-bottom:0}
+
+/* Fichas de posición */
+.tactical-node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5}
+.node-btn{width:42px;height:42px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,0.3);transition:all 0.2s}
+.node-btn.free{background:#10b981;cursor:pointer;animation:pulse 2s infinite}
+.node-btn.free:hover{transform:scale(1.15);background:#059669}
+.node-btn.occupied{background:#ef4444;cursor:not-allowed;opacity:0.9}
+.node-btn.me{background:#1769ff;border-color:#fbbf24}
+.node-label{font-size:10px;font-weight:700;background:rgba(0,0,0,0.75);color:#fff;padding:2px 6px;border-radius:4px;margin-top:3px;white-space:nowrap}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,0.7)}50%{box-shadow:0 0 0 8px rgba(16,185,129,0)}}
+
+@media(max-width:760px){.stats-grid,.kpi-grid{grid-template-columns:repeat(2,1fr)}.grid,.form-grid,.profile{grid-template-columns:1fr}.app{padding:12px}}
+</style>
+</head>
+<body>
+
+<div id="authScreen" class="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">🏟️ SportMatch</div>
+    <p class="auth-sub">Juega. Conecta. Mejora.</p>
+    <div class="social-buttons">
+      <button class="btn-social" onclick="loginWithProvider('google')">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+        Continuar con Google
+      </button>
+    </div>
+    <p style="text-align:center; font-size:12px; color:var(--muted)">Autenticación segura alimentada por Supabase Cloud.</p>
+  </div>
+</div>
+
+<div id="appScreen" class="hidden">
+<div class="app">
+<header>
+  <div class="logo"><span>🏟️</span> SportMatch</div>
+  <div class="user-menu">
+    <div class="user-chip">👤 <span id="headerUser">Jugador</span></div>
+    <button class="logout" onclick="logout()">Salir</button>
+  </div>
+</header>
+
+<nav>
+  <button class="nav-btn active" data-page="home">Inicio</button>
+  <button class="nav-btn" data-page="matches">Partidos</button>
+  <button class="nav-btn" data-page="create">Crear partido</button>
+  <button class="nav-btn" data-page="ranking">Ranking</button>
+  <button class="nav-btn" data-page="profile">Mi perfil</button>
+</nav>
+
+<section id="home" class="page active">
+  <div class="hero"><h1 id="welcomeTitle">Encuentra tu próximo partido</h1><p>Juega, conoce gente y construye tu reputación deportiva.</p></div>
+  <div class="stats-grid" id="homeStats"></div>
+  <div class="section-title"><h2>Próximos partidos</h2><button class="secondary" onclick="showPage('matches')">Ver todos</button></div>
+  <div class="grid" id="homeMatches"></div>
+</section>
+
+<section id="matches" class="page">
+  <div class="section-title"><h2>Partidos disponibles</h2></div>
+  <div class="filters">
+    <button class="filter active" data-sport="Todos">Todos</button>
+    <button class="filter" data-sport="Fútbol">⚽ Fútbol</button>
+    <button class="filter" data-sport="Básquet">🏀 Básquet</button>
+    <button class="filter" data-sport="Vóley">🏐 Vóley</button>
+  </div>
+  <div class="grid" id="matchesList" style="margin-top:15px"></div>
+</section>
+
+<section id="create" class="page">
+  <div class="card">
+    <div class="section-title"><h2>Crear nuevo partido</h2></div>
+    <form id="createForm">
+      <div class="form-grid">
+        <div><label>Deporte</label><select id="sport" required><option>Fútbol</option><option>Básquet</option><option>Vóley</option></select></div>
+        <div><label>Nivel</label><select id="level"><option>Principiante</option><option selected>Intermedio</option><option>Avanzado</option></select></div>
+      </div>
+      <div><label>Nombre del lugar</label><input id="place" placeholder="Ej. Complejo Deportivo Norte" required></div>
+      <div class="form-grid">
+        <div><label>Fecha</label><input id="date" type="date" required></div>
+        <div><label>Hora</label><input id="time" type="time" required></div>
+      </div>
+      <div class="form-grid">
+        <div><label>Máximo de jugadores</label><input id="maxPlayers" type="number" min="2" max="100" value="10" required></div>
+        <div><label>Precio por jugador (€)</label><input id="price" type="number" min="0" step="0.5" value="0"></div>
+      </div>
+      <button class="primary" type="submit">➕ Crear partido</button>
+    </form>
+  </div>
+</section>
+
+<section id="ranking" class="page">
+  <div class="card"><div class="section-title"><h2>🏆 Ranking de jugadores</h2></div>
+    <div class="table-wrap"><table style="width:100%"><thead><tr><th>#</th><th>Jugador</th><th>Fair Play</th><th>Goles</th><th>Puntualidad</th></tr></thead><tbody id="rankingTable"></tbody></table></div>
+  </div>
+</section>
+
+<section id="profile" class="page">
+  <div class="card"><div class="profile">
+    <div><div class="avatar" id="profileAvatar">👤</div></div>
+    <div>
+      <h2 style="margin-top:0" id="profileName">Jugador</h2>
+      <div class="rating">5.0 <span style="color:#f59e0b">★★★★★</span></div>
+      <p class="small">Jugador registrado</p>
+      <div class="kpi-grid">
+        <div class="kpi"><b id="pGames">0</b><small>Partidos</small></div>
+        <div class="kpi"><b>100%</b><small>Puntualidad</small></div>
+        <div class="kpi"><b>5.0</b><small>Fair Play</small></div>
+        <div class="kpi"><b id="pGoals">0</b><small>Goles</small></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+</div></div>
+
+<!-- MODAL PIZARRA TÁCTICA DE POSICIONES -->
+<div id="tacticalModal" class="modal-overlay hidden">
+  <div class="modal-content">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;" id="modalTitle">Elige tu posición en la tabla</h3>
+      <button onclick="closeTacticalModal()" style="background:none; font-size:20px;">✕</button>
+    </div>
+    <p class="small" style="margin-top:4px;">Selecciona una de las posiciones resaltadas en verde.</p>
+    
+    <div class="pitch-container" id="pitchArea">
+      <div class="pitch-lines"></div>
+      <div class="pitch-center-circle"></div>
+      <div class="pitch-center-line"></div>
+      <div class="pitch-box-top"></div>
+      <div class="pitch-box-bottom"></div>
+      
+      <!-- Nodos de posición dinámicos -->
+      <div id="tacticalNodes"></div>
+    </div>
+
+    <button class="secondary" style="width:100%" onclick="closeTacticalModal()">Cancelar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = "https://mhfkbovksauyggjfkibz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_iSO_lXc_qsOJw4bL8xCY_g_u256YzrJ";
+const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null, matches = [], profiles = [], matchPlayers = [], activeSport = "Todos";
+let activeMatchForTactics = null;
+
+// DEFINICIÓN DE POSICIONES COORDENADAS POR DEPORTE (% x, % y)
+const POSITIONS_CONFIG = {
+  "Fútbol": [
+    { id: "POR", label: "Arquero", x: 50, y: 90 },
+    { id: "DFC_I", label: "Central Izq", x: 32, y: 76 },
+    { id: "DFC_D", label: "Central Der", x: 68, y: 76 },
+    { id: "LI", label: "Lat. Izquierdo", x: 15, y: 68 },
+    { id: "LD", label: "Lat. Derecho", x: 85, y: 68 },
+    { id: "MCD", label: "Pivote", x: 50, y: 58 },
+    { id: "MC_I", label: "Volante Izq", x: 30, y: 44 },
+    { id: "MC_D", label: "Volante Der", x: 70, y: 44 },
+    { id: "MCO", label: "Mediapunta", x: 50, y: 32 },
+    { id: "DC", label: "Delantero", x: 50, y: 14 }
+  ],
+  "Básquet": [
+    { id: "PG", label: "Base", x: 50, y: 82 },
+    { id: "SG", label: "Escolta", x: 22, y: 62 },
+    { id: "SF", label: "Alero", x: 78, y: 62 },
+    { id: "PF", label: "Ala-Pívot", x: 32, y: 32 },
+    { id: "C", label: "Pívot", x: 68, y: 32 }
+  ],
+  "Vóley": [
+    { id: "P1", label: "Armador (Z1)", x: 75, y: 80 },
+    { id: "P6", label: "Líbero/Z6", x: 50, y: 80 },
+    { id: "P5", label: "Zaguero (Z5)", x: 25, y: 80 },
+    { id: "P4", label: "Punta (Z4)", x: 25, y: 30 },
+    { id: "P3", label: "Central (Z3)", x: 50, y: 30 },
+    { id: "P2", label: "Opuesto (Z2)", x: 75, y: 30 }
+  ]
+};
+
+async function loginWithProvider(provider) {
+  const { error } = await _supabase.auth.signInWithOAuth({
+    provider: provider,
+    options: { redirectTo: window.location.origin }
+  });
+  if(error) toast("Error: " + error.message);
+}
+
+async function logout() {
+  await _supabase.auth.signOut();
+  location.reload();
+}
+
+_supabase.auth.onAuthStateChange(async (event, session) => {
+  if (session) {
+    currentUser = session.user;
+    await syncUserProfile();
+    document.getElementById("authScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.remove("hidden");
+    loadData();
+  } else {
+    document.getElementById("authScreen").classList.remove("hidden");
+    document.getElementById("appScreen").classList.add("hidden");
+  }
+});
+
+async function syncUserProfile() {
+  const meta = currentUser.user_metadata || {};
+  const name = meta.full_name || meta.name || currentUser.email.split('@')[0];
+  const avatar = meta.avatar_url || '';
+
+  const { data } = await _supabase.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+  
+  if (!data) {
+    await _supabase.from('profiles').insert([{ 
+      id: currentUser.id, 
+      name: name, 
+      email: currentUser.email, 
+      avatar_url: avatar,
+      fair_play: 5.0,
+      goals: 0,
+      punctuality: 100
+    }]);
+  }
+  
+  document.getElementById("headerUser").textContent = name;
+  document.getElementById("profileName").textContent = name;
+  document.getElementById("welcomeTitle").textContent = `¡Hola, ${name}! 👋`;
+  if(avatar) document.getElementById("profileAvatar").innerHTML = `<img src="${avatar}" alt="Avatar">`;
+}
+
+async function loadData() {
+  const [mRes, pRes, mpRes] = await Promise.all([
+    _supabase.from('matches').select('*').order('date', { ascending: true }),
+    _supabase.from('profiles').select('*').order('fair_play', { ascending: false }),
+    _supabase.from('match_players').select('*')
+  ]);
+
+  matches = mRes.data || [];
+  profiles = pRes.data || [];
+  matchPlayers = mpRes.data || [];
+  render();
+}
+
+function sportIcon(s){return s==="Fútbol"?"⚽":s==="Básquet"?"🏀":"🏐"}
+
+function matchCard(m) {
+  const joinedUsers = matchPlayers.filter(mp => mp.match_id === m.id);
+  const count = joinedUsers.length;
+  const myRegistration = joinedUsers.find(mp => mp.user_id === currentUser?.id);
+  const isJoined = !!myRegistration;
+  const pct = Math.min(Math.round((count / m.max_players) * 100), 100);
+
+  // Genera chips de jugadores con sus posiciones si existen
+  const playersListHtml = joinedUsers.map(mp => {
+    const prof = profiles.find(p => p.id === mp.user_id);
+    const pName = prof ? prof.name.split(' ')[0] : 'Jugador';
+    const posTag = mp.position ? ` (${mp.position})` : '';
+    const isMe = mp.user_id === currentUser?.id;
+    return `<span class="player ${isMe ? 'me' : ''}">${pName}${posTag}</span>`;
+  }).join('');
+
+  return `<div class="card match-card">
+    <div class="match-top"><div class="sport">${sportIcon(m.sport)}</div><span class="badge">${m.level}</span></div>
+    <h3>${m.sport} - ${m.place}</h3>
+    <div class="meta">
+      <div>📅 ${m.date} · ${m.time}</div>
+      <div>💶 ${m.price > 0 ? m.price + ' €' : 'Gratis'}</div>
+    </div>
+    <div class="small">👥 ${count}/${m.max_players} jugadores</div>
+    <div class="progress"><div style="width:${pct}%"></div></div>
+    <div class="players">${playersListHtml}</div>
+    <div class="actions">
+      <button class="${isJoined ? 'danger' : 'primary'}" onclick="handleMatchAction(${m.id})">
+        ${isJoined ? 'Salir del partido' : '⚽ Unirme / Seleccionar Posición'}
+      </button>
+    </div>
+  </div>`;
+}
+
+function render() {
+  const filtered = activeSport === "Todos" ? matches : matches.filter(m => m.sport === activeSport);
+  document.getElementById("homeMatches").innerHTML = matches.slice(0, 4).map(matchCard).join("") || `<div class="card empty">No hay partidos.</div>`;
+  document.getElementById("matchesList").innerHTML = filtered.map(matchCard).join("") || `<div class="card empty">No hay partidos de este deporte.</div>`;
+  
+  const myGames = matchPlayers.filter(mp => mp.user_id === currentUser?.id).length;
+  document.getElementById("homeStats").innerHTML = `
+    <div class="stat"><div class="num">${matches.length}</div><div class="label">Partidos totales</div></div>
+    <div class="stat"><div class="num">${myGames}</div><div class="label">Mis partidos</div></div>
+    <div class="stat"><div class="num">100%</div><div class="label">Puntualidad</div></div>
+    <div class="stat"><div class="num">5.0</div><div class="label">Fair Play</div></div>`;
+
+  document.getElementById("pGames").textContent = myGames;
+  renderRanking();
+}
+
+function renderRanking() {
+  document.getElementById("rankingTable").innerHTML = profiles.map((p, i) => 
+    `<tr><td><b>${i+1}</b></td><td>${p.name || 'Anónimo'}</td><td>⭐ ${p.fair_play ?? 5.0}</td><td>${p.goals ?? 0}</td><td>${p.punctuality ?? 100}%</td></tr>`
+  ).join("");
+}
+
+// LÓGICA DE INSCRIPCIÓN / SALIDA
+async function handleMatchAction(matchId) {
+  const existing = matchPlayers.find(mp => mp.match_id === matchId && mp.user_id === currentUser.id);
+
+  if (existing) {
+    // Si ya está inscrito, se cancela su inscripción
+    await _supabase.from('match_players').delete().eq('id', existing.id);
+    toast("Inscripción cancelada.");
+    loadData();
+  } else {
+    // Si no está inscrito, se abre la pizarra táctica para seleccionar posición
+    const match = matches.find(m => m.id === matchId);
+    const joinedCount = matchPlayers.filter(mp => mp.match_id === matchId).length;
+
+    if (joinedCount >= match.max_players) {
+      toast("El partido ya está lleno.");
+      return;
+    }
+
+    openTacticalModal(match);
+  }
+}
+
+// DESPLIEGUE DEL MODAL TÁCTICO
+function openTacticalModal(match) {
+  activeMatchForTactics = match;
+  document.getElementById("modalTitle").textContent = `${match.sport} - Selecciona tu Puesto`;
+  
+  const sportPositions = POSITIONS_CONFIG[match.sport] || POSITIONS_CONFIG["Fútbol"];
+  const currentMatchPlayers = matchPlayers.filter(mp => mp.match_id === match.id);
+
+  // Renderiza los nodos sobre el campo táctico
+  const nodesContainer = document.getElementById("tacticalNodes");
+  nodesContainer.innerHTML = sportPositions.map(pos => {
+    // Verifica si la posición ya está ocupada por otro usuario
+    const occupant = currentMatchPlayers.find(mp => mp.position === pos.id);
+    let isOccupied = !!occupant;
+    let occupantName = "";
+
+    if (isOccupied) {
+      const prof = profiles.find(p => p.id === occupant.user_id);
+      occupantName = prof ? prof.name.split(' ')[0] : 'Ocupado';
+    }
+
+    return `
+      <div class="tactical-node" style="left:${pos.x}%; top:${pos.y}%;">
+        <button class="node-btn ${isOccupied ? 'occupied' : 'free'}" 
+                ${isOccupied ? 'disabled' : `onclick="confirmPosition('${pos.id}')"`}>
+          ${isOccupied ? '✕' : '┼'}
+        </button>
+        <span class="node-label">${pos.label} ${isOccupied ? `(${occupantName})` : ''}</span>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById("tacticalModal").classList.remove("hidden");
+}
+
+function closeTacticalModal() {
+  document.getElementById("tacticalModal").classList.add("hidden");
+  activeMatchForTactics = null;
+}
+
+// CONFIRMAR INSCRIPCIÓN CON LA POSICIÓN SELECCIONADA
+async function confirmPosition(positionId) {
+  if (!activeMatchForTactics) return;
+
+  const { error } = await _supabase.from('match_players').insert([{
+    match_id: activeMatchForTactics.id,
+    user_id: currentUser.id,
+    position: positionId
+  }]);
+
+  if (error) {
+    toast("Error al reservar la posición.");
+  } else {
+    toast(`¡Inscrito correctamente como ${positionId}!`);
+    closeTacticalModal();
+    loadData();
+  }
+}
+
+document.getElementById("createForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const newMatch = {
+    creator_id: currentUser.id,
+    sport: document.getElementById("sport").value,
+    place: document.getElementById("place").value,
+    date: document.getElementById("date").value,
+    time: document.getElementById("time").value,
+    max_players: Number(document.getElementById("maxPlayers").value),
+    level: document.getElementById("level").value,
+    price: Number(document.getElementById("price").value) || 0
+  };
+
+  const { error } = await _supabase.from('matches').insert([newMatch]);
+  if (error) {
+    toast("Error al crear partido.");
+  } else {
+    toast("¡Partido guardado!");
+    e.target.reset();
+    showPage("matches");
+    loadData();
+  }
+});
+
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === id));
+}
+
+document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => showPage(b.dataset.page)));
+document.querySelectorAll(".filter").forEach(b => b.addEventListener("click", (e) => {
+  document.querySelectorAll(".filter").forEach(x => x.classList.remove("active"));
+  e.target.classList.add("active");
+  activeSport = e.target.dataset.sport;
+  render();
+}));
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; 
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+</script>
+</body>
+</html>
